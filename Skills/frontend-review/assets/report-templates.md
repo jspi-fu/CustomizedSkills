@@ -1,6 +1,6 @@
 # 交付模板
 
-按规模拆文件，用真实条目替换占位。共享蓝图可复用，但所有页面和实例必须出现。模板空白、计划检查和示例都不算实际结果。
+按规模拆文件，用真实条目替换占位。共享蓝图可复用，但所有页面和实例必须出现。小项目可把 pages、findings、components、refactor-plan 与 verification-handoff 折叠进 review.md 与 audit.json，但每页、每实例、每蓝图、每 TASK 仍须可定位；模板空白、计划检查和示例都不算实际结果。
 
 产物：review.md（总报告）、audit.json 与 coverage.md、pages/PAGE-001.md（每页一份）、findings.md、components/BP-001.md、refactor-plan.md、verification-handoff.md。
 

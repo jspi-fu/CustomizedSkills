@@ -40,7 +40,7 @@
 | ARIA-APG | [W3C WAI — ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/) | 官方实践指南。参考 dialog、tabs、menu、combobox 等模式的语义与键盘行为。 |
 | VITALS | [web.dev — Web Vitals](https://web.dev/articles/vitals) | 官方指标与体验建议。复核当期指标、推荐阈值与测量口径；实验室观察与真实用户分位数分开。 |
 
-具体阈值、分位数口径与测量条件见 visual-accessibility-performance.md；引用时把 Web Vitals 当体验目标，与合同指标分开。
+具体阈值、分位数口径与测量条件见 [visual-accessibility-performance.md](visual-accessibility-performance.md)；引用时把 Web Vitals 当体验目标，与合同指标分开。
 
 ## 框架、构建与测试
 

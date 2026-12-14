@@ -1,5 +1,5 @@
 interface:
   display_name: "GitHub Stars 管理器"
-  short_description: "整理、分类、清理与备份 GitHub Stars 收藏及项目列表"
+  short_description: "整理、分类、清理、备份与恢复 GitHub Stars，管理 Star List，批量评估导入仓库"
 policy:
   allow_implicit_invocation: true

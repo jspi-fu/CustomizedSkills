@@ -29,7 +29,7 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from utils import logger, cleanup_session_temp_files
+from utils import logger, cleanup_session_temp_files, get_workdir
 from state import apply_diff_to_stars_state
 from fetch_stars import fetch_all_stars
 from github_lists import fetch_all_lists, create_user_list, batch_set_lists, delete_user_list
@@ -216,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"ok": False, "error": "bad token"}, 403)
             return
         if payload.get("mode") == "save_plan":
-            path = os.path.abspath("review_plan_saved.json")
+            path = os.path.join(get_workdir(), "review_plan_saved.json")
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(payload.get("plan", {}), f, ensure_ascii=False, indent=2)
             self._send_json({"ok": True, "path": path})

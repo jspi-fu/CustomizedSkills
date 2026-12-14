@@ -1,10 +1,6 @@
-"""通用 GitHub Stars 方案生成器 (Generic Star Plan Generator)
+"""organize 模式方案生成器：读取工作目录中的 stars.json 与 lists.json，输出 review_plan.json。
 
-设计原则:
-- 完全通用，零硬编码用户特定仓库或列表；
-- 动态识别“泛化兜底标签”（如大模型相关、小工具、Misc、未分类等），予以解散并精细重分；
-- 动态识别“意图驱动标签”（如毕设、Thesis、待学习、Todo 等），实施冻结/只增不删策略；
-- 一键导入与全量评估时生成结构化 AI 总结 (ai_summary: positioning, features, issues_summary)，替换粗暴的 raw README 截断。
+import 模式的方案由 Agent 按 references/analysis-guide.md 的契约生成，本脚本不处理新仓库导入。
 """
 
 import json
@@ -15,7 +11,7 @@ from datetime import datetime
 import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from utils import get_organize_mode, safe_load_json, safe_save_json, logger
+from utils import get_organize_mode, get_workdir, safe_load_json, safe_save_json, logger
 
 # 泛化兜底标签识别模式（关键词及正则表达式）
 GENERIC_NAME_PATTERNS = [
@@ -28,6 +24,20 @@ INTENT_NAME_PATTERNS = [
     r"毕设", r"thesis", r"graduation", r"待学习", r"todo", r"待整理",
     r"个人项目", r"my\s*project", r"试用", r"书签", r"bookmark"
 ]
+
+def load_intent_answers(raw):
+    if not raw or not raw.strip():
+        return {}
+    candidate = os.path.expanduser(raw.strip())
+    try:
+        if os.path.isfile(candidate):
+            data = safe_load_json(candidate)
+        else:
+            data = json.loads(raw)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
 
 def get_env_param(key, default):
     val = os.getenv(key)
@@ -270,22 +280,25 @@ def categorize_repo_generic(repo, existing_lists, new_lists, dissolved_list_ids,
 
 def main():
     parser = argparse.ArgumentParser(description="Generic Star Plan Generator")
-    parser.add_argument("--intent-answers", default="{}", help='JSON string of intent answers, e.g. \'{"毕设":"多模态"}\'')
-    parser.add_argument("--insights-file", help="Path to insights.json for import review mode")
-    args, _ = parser.parse_known_args()
+    parser.add_argument("--intent-answers", default="{}", help='JSON string or path to a JSON file, e.g. \'{"毕设":"多模态"}\'')
+    parser.add_argument("--insights-file", help="Path to insights.json for richer repo summaries")
+    args = parser.parse_args()
 
-    try:
-        intent_answers = json.loads(args.intent_answers)
-    except Exception:
-        intent_answers = {}
+    intent_answers = load_intent_answers(args.intent_answers)
 
     mode = get_organize_mode()
+    workdir = get_workdir()
+    stars_file = os.path.join(workdir, "stars.json")
+    lists_file = os.path.join(workdir, "lists.json")
+    output_file = os.path.join(workdir, "review_plan.json")
     print(f"Generating review plan using Generic Engine in mode: '{mode}'")
 
-    with open('stars.json', encoding='utf-8') as f:
-        stars_data = json.load(f)
-    with open('current_lists_with_items.json', encoding='utf-8') as f:
-        lists_data = json.load(f)
+    try:
+        stars_data = safe_load_json(stars_file)
+        lists_data = safe_load_json(lists_file)
+    except FileNotFoundError as e:
+        logger.error(f"{e}. 请先按 SKILL.md 步骤 1 同步 stars.json 与 lists.json。")
+        sys.exit(1)
 
     insights_map = {}
     if args.insights_file and os.path.exists(args.insights_file):
@@ -298,6 +311,14 @@ def main():
     repos = stars_data.get('repos', [])
     lists = lists_data.get('lists', [])
 
+    missing_members = [l.get("name") for l in lists if "repos" not in l]
+    if missing_members:
+        logger.error(
+            "lists.json 缺少 List 成员数据（%s）。请先运行 `github_lists.py list --with-items` 重新生成。",
+            ", ".join(str(n) for n in missing_members),
+        )
+        sys.exit(1)
+
     # 1. 动态识别泛化兜底标签与意图驱动标签
     dissolved_lists = []
     dissolved_list_ids = set()
@@ -308,7 +329,7 @@ def main():
         ldesc = l.get('description', '')
         lid = l['id']
 
-        if is_generic_list(lname, ldesc):
+        if mode in ("moderate", "aggressive") and is_generic_list(lname, ldesc):
             dissolved_list_ids.add(lid)
             dissolved_lists.append({
                 "id": lid,
@@ -383,7 +404,9 @@ def main():
     # In moderate and aggressive modes, identify empty lists for deletion
     if mode in ("moderate", "aggressive"):
         for l in lists:
-            if l.get("item_count", 0) == 0 and l["id"] not in delete_list_ids:
+            if (l.get("item_count", 0) == 0
+                    and l["id"] not in delete_list_ids
+                    and l["id"] not in intent_list_status):
                 delete_list_ids.append(l["id"])
 
     plan = {
@@ -398,10 +421,9 @@ def main():
         "repos": plan_repos
     }
 
-    with open('review_plan.json', 'w', encoding='utf-8') as f:
-        json.dump(plan, f, ensure_ascii=False, indent=2)
+    safe_save_json(output_file, plan)
 
-    print(f"Generated review_plan.json successfully using Generic Engine! (Mode: {mode})")
+    print(f"Generated {output_file} successfully using Generic Engine! (Mode: {mode})")
     print(f"Total repos: {len(plan_repos)}")
     print(f"New lists proposed: {len(new_lists)}")
     print(f"Dissolved generic lists: {len(dissolved_lists)}")

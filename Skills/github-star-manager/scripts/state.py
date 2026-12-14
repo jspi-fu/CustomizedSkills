@@ -158,7 +158,7 @@ def main():
     add_p.add_argument("rule")
 
     set_i = sub.add_parser("set-insights")
-    set_i.add_argument("json_blob", help='e.g. {"research_focus":[...],"recent_focus":[...]}')
+    set_i.add_argument("json_blob", help='JSON string or path to a JSON file, e.g. {"research_focus":[...],"recent_focus":[...]}')
 
     sub.add_parser("dump-stars-state")
 
@@ -170,8 +170,14 @@ def main():
         print(json.dumps(add_preferences([args.rule]), ensure_ascii=False, indent=2))
     elif args.command == "set-insights":
         profile = load_profile()
-        profile["insights"] = json.loads(args.json_blob)
-        print(json.dumps(save_profile(profile), ensure_ascii=False, indent=2))
+        source = os.path.expanduser(args.json_blob)
+        if os.path.isfile(source):
+            with open(source, "r", encoding="utf-8") as f:
+                profile["insights"] = json.load(f)
+        else:
+            profile["insights"] = json.loads(args.json_blob)
+        save_profile(profile)
+        print(json.dumps(profile, ensure_ascii=False, indent=2))
     elif args.command == "dump-stars-state":
         state = load_stars_state()
         if state:

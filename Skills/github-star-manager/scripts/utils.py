@@ -3,7 +3,6 @@ import sys
 import time
 import json
 import logging
-import io
 import requests
 
 # 强制将 Windows / PowerShell 标准输出和标准错误输出重置为 UTF-8 编码，彻底消除 GBK 转换异常
@@ -47,6 +46,8 @@ def safe_load_json(file_path):
 
 def safe_save_json(file_path, data, indent=2):
     """Safely save JSON file strictly in UTF-8 without BOM."""
+    parent = os.path.dirname(os.path.abspath(file_path))
+    os.makedirs(parent, exist_ok=True)
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=indent)
 
@@ -54,7 +55,7 @@ def safe_save_json(file_path, data, indent=2):
 def _env_file_candidates():
     """Ordered list of .env locations to consult (first hit wins per-key)."""
     candidates = []
-    # 0) Explicit override: let the host (e.g. WorkBuddy) point at any managed secret file.
+    # 0) Explicit override: let the host agent point at any managed secret file.
     explicit = os.getenv("GH_STAR_MANAGER_ENV")
     if explicit:
         candidates.append(explicit)
@@ -69,14 +70,14 @@ def load_dotenv():
     """Load config from a cascade of .env locations.
 
     Resolution priority (highest wins), applied per-key:
-      1. Process environment already set (e.g. WorkBuddy-managed secrets / shell env).
+      1. Process environment already set (e.g. host-agent-managed secrets / shell env).
          These are NEVER overwritten by file values.
       2. GH_STAR_MANAGER_ENV  -> explicit .env path supplied by the host.
       3. ~/.gh-star-manager/.env  -> user-level, portable across workspaces.
       4. <skill-dir>/.env  -> legacy location (backward compatible).
 
     Because existing os.environ values are preserved, a token injected by
-    WorkBuddy (or the user's shell) always takes precedence over any file,
+    the host agent (or the user's shell) always takes precedence over any file,
     which is what lets the skill run freely without a bundled .env.
     """
     for path in _env_file_candidates():
@@ -123,12 +124,12 @@ def get_github_token():
         "status": "error",
         "message": (
             "Missing GITHUB_TOKEN. Resolution order: "
-            "(1) environment variable GITHUB_TOKEN (set by WorkBuddy/shell), "
+            "(1) environment variable GITHUB_TOKEN (set by host agent/shell), "
             "(2) GH_STAR_MANAGER_ENV path, "
             "(3) ~/.gh-star-manager/.env, "
             "(4) <skill-dir>/.env, "
             "(5) GitHub CLI (`gh auth token`). "
-            "To fix, run `gh auth login` in terminal, set GITHUB_TOKEN in your shell/WorkBuddy env, "
+            "To fix, run `gh auth login` in terminal, set GITHUB_TOKEN in your shell/host-agent env, "
             "or create ~/.gh-star-manager/.env with GITHUB_TOKEN=ghp_xxx"
         )
     }), file=sys.stderr)
@@ -147,7 +148,7 @@ def get_workdir():
 
     Lives outside the user's project (defaults to ~/.gh-star-manager) so the
     skill never litters the workspace it runs in. Override with
-    GH_STAR_MANAGER_WORKDIR to point at any WorkBuddy-managed location.
+    GH_STAR_MANAGER_WORKDIR to point at any host-managed location.
     """
     workdir = os.environ.get("GH_STAR_MANAGER_WORKDIR") or os.path.join(
         os.path.expanduser("~"), ".gh-star-manager"

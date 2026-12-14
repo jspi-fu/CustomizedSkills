@@ -23,9 +23,10 @@ def load_config():
     return get_default_config()
 
 
-def save_config(config):
-    """保存配置文件"""
-    config['last_updated'] = datetime.now().isoformat()
+def save_config(config, touch=True):
+    """保存配置文件，touch=False 时保留 last_updated 不变"""
+    if touch:
+        config['last_updated'] = datetime.now().isoformat()
     with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
         json.dump(config, f, ensure_ascii=False, indent=2)
     return {"success": True, "message": "配置已保存"}
@@ -125,6 +126,26 @@ def update_file_index(config, files):
     return config
 
 
+def sync_file_index(config, files):
+    """同步文件索引；文件内容变化时重置 analyzed 状态"""
+    existing = {f['path']: f for f in config.get('file_index', [])}
+    synced = []
+
+    for file_info in files:
+        path = file_info['path']
+        old = existing.get(path, {})
+        analyzed = old.get('analyzed', False)
+        if old.get('hash') and old['hash'] != file_info['hash']:
+            analyzed = False
+        synced.append({
+            **file_info,
+            "analyzed": analyzed
+        })
+
+    config['file_index'] = synced
+    return config
+
+
 def get_unanalyzed_files(config):
     """获取尚未分析的文件列表"""
     template_path = config.get('template_path', '')
@@ -177,10 +198,11 @@ def setup_user_info(config, name, identity, positions):
     Returns:
         更新后的配置
     """
-    # 解析职务信息
+    # 解析职务信息（兼容中英文冒号与逗号）
     position_list = []
     if positions:
-        for pos in positions.split(','):
+        normalized = positions.replace('：', ':').replace('，', ',')
+        for pos in normalized.split(','):
             if ':' in pos:
                 start_date, title = pos.split(':', 1)
                 position_list.append({
@@ -260,24 +282,32 @@ def main():
     parser.add_argument("--identity", help="用户身份（setup命令使用）")
     parser.add_argument("--positions", help="职务信息，格式：开始日期:职务名称,开始日期:职务名称（setup命令使用）")
     parser.add_argument("--analysis-data", help="分析结果JSON字符串（save-analysis命令使用）")
+    parser.add_argument("--analysis-data-file", help="分析结果JSON文件路径，优先于 --analysis-data（save-analysis命令使用）")
 
     args = parser.parse_args()
 
     if args.action == "check":
-        # 检查配置状态和新文件
+        # 检查配置状态和新文件；可通过 --template-path 首次设置或更换扫描目录
         config = load_config()
+        if args.template_path:
+            config['template_path'] = args.template_path
         result = check_new_files(config)
+        if result.get('all_files'):
+            config = sync_file_index(config, result['all_files'])
+        if args.template_path or result.get('all_files'):
+            save_config(config, touch=False)
         print(json.dumps(result, ensure_ascii=False, indent=2))
 
     elif args.action == "status":
         # 显示当前配置状态
         config = load_config()
         status = {
+            "initialized": bool(config.get('last_updated')),
             "template_path": config.get('template_path', '未设置'),
             "file_count": len(config.get('file_index', [])),
             "unanalyzed_count": len([f for f in config.get('file_index', []) if not f.get('analyzed', False)]),
             "user_info": config.get('writing_style', {}).get('user_info', {}),
-            "last_updated": config.get('last_updated', '从未更新')
+            "last_updated": config.get('last_updated', '') or '从未更新'
         }
         print(json.dumps(status, ensure_ascii=False, indent=2))
 
@@ -299,15 +329,18 @@ def main():
             sys.exit(1)
 
         config = load_config()
-        file_list = args.files.split(',')
+        file_list = [f.strip() for f in args.files.split(',') if f.strip()]
+        matched = 0
 
         for filepath in file_list:
             for f in config.get('file_index', []):
                 if f['path'] == filepath or os.path.join(config.get('template_path', ''), f['path']) == filepath:
+                    if not f.get('analyzed', False):
+                        matched += 1
                     f['analyzed'] = True
 
-        save_config(config)
-        print(json.dumps({"success": True, "message": f"已标记 {len(file_list)} 个文件为已分析"}, ensure_ascii=False))
+        save_config(config, touch=False)
+        print(json.dumps({"success": True, "message": f"已标记 {matched} 个文件为已分析"}, ensure_ascii=False))
 
     elif args.action == "setup":
         # 设置用户基本信息
@@ -331,15 +364,19 @@ def main():
 
     elif args.action == "save-analysis":
         # 保存模型分析结果
-        if not args.analysis_data:
+        if not args.analysis_data and not args.analysis_data_file:
             print(json.dumps({
-                "error": "save-analysis命令需要提供 --analysis-data 参数",
-                "usage": "python config_manager.py save-analysis --analysis-data '{JSON字符串}'"
+                "error": "save-analysis命令需要提供 --analysis-data 或 --analysis-data-file 参数",
+                "usage": "python config_manager.py save-analysis --analysis-data-file analysis.json"
             }, ensure_ascii=False))
             sys.exit(1)
 
         try:
-            analysis_data = json.loads(args.analysis_data)
+            if args.analysis_data_file:
+                with open(args.analysis_data_file, 'r', encoding='utf-8-sig') as f:
+                    analysis_data = json.load(f)
+            else:
+                analysis_data = json.loads(args.analysis_data)
             config = load_config()
             
             config = save_analysis_result(
@@ -362,10 +399,16 @@ def main():
                 }
             }
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        except OSError as e:
+            print(json.dumps({
+                "error": f"无法读取分析结果文件: {str(e)}",
+                "hint": "请确认 --analysis-data-file 路径存在且可读"
+            }, ensure_ascii=False))
+            sys.exit(1)
         except json.JSONDecodeError as e:
             print(json.dumps({
                 "error": f"JSON解析错误: {str(e)}",
-                "hint": "请确保 --analysis-data 参数是有效的JSON字符串"
+                "hint": "请确保 --analysis-data 是有效JSON字符串，或改用 --analysis-data-file 指定 UTF-8 JSON 文件"
             }, ensure_ascii=False))
             sys.exit(1)
 

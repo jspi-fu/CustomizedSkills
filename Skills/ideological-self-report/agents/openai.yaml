@@ -1,5 +1,5 @@
 interface:
   display_name: "思想汇报生成器"
-  short_description: "按政治规范与个人风格生成标准化季度思想汇报文档"
+  short_description: "生成或修改思想政治汇报、入党积极分子/预备党员季度汇报，按党章规范与个人风格去重"
 policy:
   allow_implicit_invocation: true

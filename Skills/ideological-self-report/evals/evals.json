@@ -25,8 +25,8 @@
           "description": "不包含禁用短语如'自从被评为'、'以党员的标准要求自己'、'党性修养'等"
         },
         {
-          "name": "no_deep_adverbs",
-          "description": "不包含'深入'、'深刻'等深度副词"
+          "name": "has_required_closing_phrase",
+          "description": "结尾包含'恳请党组织给予批评、帮助'"
         },
         {
           "name": "has_ideological_section",

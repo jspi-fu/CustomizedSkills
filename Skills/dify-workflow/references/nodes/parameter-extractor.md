@@ -1,5 +1,13 @@
 # Parameter Extractor (`parameter-extractor`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Example Snippet](#example-snippet)
+
 ## Purpose
 Uses an LLM to extract structured parameters from natural language input, outputting each extracted value as a named variable.
 

@@ -4,6 +4,16 @@ Reference for generating edges (connections between nodes) and node positions in
 
 Source: `source/dify/web/app/components/workflow/`
 
+## Table of Contents
+
+- [Edge Object Schema](#edge-object-schema)
+- [sourceHandle Naming Conventions](#sourcehandle-naming-conventions)
+- [targetHandle Naming Convention](#targethandle-naming-convention)
+- [Connection Validation Rules](#connection-validation-rules)
+- [Layout Coordinate System](#layout-coordinate-system)
+- [Auto-Layout with ELK](#auto-layout-with-elk)
+- [Practical Guidelines for DSL Generation](#practical-guidelines-for-dsl-generation)
+
 ## Edge Object Schema
 
 An edge in the DSL graph represents a connection between two nodes. The minimal and full schemas are:

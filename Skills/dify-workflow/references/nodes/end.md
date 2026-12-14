@@ -1,5 +1,15 @@
 # End (`end`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Validation Rules](#validation-rules)
+- [Example Snippet](#example-snippet)
+- [Source Files](#source-files)
+
 ## Purpose
 
 Terminal node of a Workflow-type application that declares which variables constitute the final output of the workflow run.

@@ -1,5 +1,14 @@
 # Document Extractor (`document-extractor`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Schema](#schema)
+- [Output Variables](#output-variables)
+- [Common Patterns](#common-patterns)
+- [Validation Notes](#validation-notes)
+
 ## Purpose
 
 Extracts plain text content from uploaded documents (PDF, DOCX, DOC, TXT, MD, HTML, XLS/XLSX, etc.) so downstream LLM / Code nodes can consume the text.

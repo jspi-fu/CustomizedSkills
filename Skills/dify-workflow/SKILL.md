@@ -1,28 +1,44 @@
 ---
 name: dify-workflow
-description: 设计、生成并部署 Dify 应用 DSL (workflow/advanced-chat)。当用户要求构建 Dify 工作流、生成/更新 DSL 文件或通过 Admin API 部署到 Dify 实例时使用。
+description: 设计、生成、校验并部署 Dify 应用 DSL（workflow/advanced-chat 聊天流）。当用户要求做 Dify 工作流/聊天流、高级编排、知识库问答机器人、把流程导入 Dify、生成或修改 .dify.yml DSL、搭建 RAG/Agent/翻译流程时使用；即使用户只说“帮我做一个 Dify 自动化流程”“把这个需求做成 chatflow”“生成 workflow yml”，没有点名本技能，也应使用。触发词：Dify 工作流、Dify 聊天流、chatflow、advanced-chat、workflow DSL、Dify 编排、知识库检索、RAG、节点连线、导入 Dify、Dify workflow、Dify DSL。
 ---
 
 # Dify Workflow DSL 生成器
 
-## 交互原则与凭证隔离
+产出可被 Dify 直接导入的 DSL（`workflow` / `advanced-chat`）。涉及导入、导出或覆盖部署时，交给 [dify-deploy](../dify-deploy/SKILL.md) 执行；本技能只负责 DSL 设计与校验。
 
-- **需求澄清**：若用户描述不足以确定节点或输入/输出流程，优先澄清输入输出变量与核心节点，确认后开始生成。
-- **凭证隔离**：严格隔离敏感凭证。最终回复与导出产物中仅包含 App ID、DSL 文件路径、节点统计与部署状态，禁止泄露 `ADMIN_API_KEY`。
-- **关联 Skill 约定**：涉及 Console Admin API 操作时，先读取并遵守 [dify-deploy](file:///d:/源自C盘/桌面/Aeson-skills/Skills/dify-deploy/SKILL.md)。
+## 交互与边界
 
-## 版本锚定 (Version Anchoring)
+- **需求澄清**：无法确定输入输出变量、模式或核心节点时，先确认再生成；不要靠猜测补齐业务逻辑。
+- **凭证隔离**：最终回复与产物只包含 App ID、DSL 路径、节点统计和部署状态；禁止输出 `ADMIN_API_KEY`。
+- **部署交接**：所有 Console API 操作遵循 dify-deploy 的 Node.js 流程；不要用超长命令行或 curl 传 YAML，也不要在未获授权时直连数据库。
+
+## 版本锚定
 
 每次生成前按顺序执行：
-1. 读取 `references/config.yml`，获取 `dsl_version` 与 `reference_dsl`。
-2. 若 `reference_dsl` 非空，读取 `references/user-reference/<文件名>` 作为基准 schema。
-3. 读取 `references/version-deltas.md` 查找版本差异。
-4. 约束：输出 YAML 的 `version` 必须匹配 `dsl_version`，且仅使用目标版本支持的节点与字段。
+
+1. 读取 `references/config.yml` 的 `dsl_version` 与 `reference_dsl`。
+2. `reference_dsl` 非空时，读取 `references/user-reference/<文件名>` 作为 schema 基准；文件缺失则提示用户，并在本次生成中忽略该项。
+3. 读取 `references/version-deltas.md`，确认目标版本可用的节点和字段。
+4. 输出 YAML 的 `version` 必须等于 `dsl_version`；只能使用目标版本及更早版本支持的节点与字段。
+
+需要放置参考 DSL 时，按 `references/user-reference/README.md` 操作。
+
+## 按需加载参考
+
+| 何时 | 加载 |
+|------|------|
+| 首次生成，或不确定完整字段 | `references/dsl-format.md`（字段级规范与两个最小示例） |
+| 组装某个节点 | `references/nodes/<节点类型>.md`（路由表见下） |
+| 连边、分支、坐标 | `references/edge-and-layout.md` |
+| 命中常见模式 | `references/templates/*.yml`（完整可改模板） |
+| 需要对照完整成品 | `examples/simple-chatbot.yml`、`examples/rag-with-rerank.yml` |
+| 不确定版本可用性 | `references/version-deltas.md` |
 
 ## 节点路由表
 
-| 节点 | 类型标识 | 用途 | 关键参数 | Schema 路径 |
-|------|----------|------|----------|-------------|
+| 节点 | 类型标识 | 用途 | 关键参数 | Schema |
+|------|----------|------|----------|--------|
 | Start | `start` | 入口节点；定义输入变量 | `variables` | `references/nodes/start.md` |
 | End | `end` | Workflow 模式终端；声明输出 | `outputs` | `references/nodes/end.md` |
 | Answer | `answer` | Chatflow 模式流式输出 | `answer`, `variables` | `references/nodes/answer.md` |
@@ -39,25 +55,28 @@ description: 设计、生成并部署 Dify 应用 DSL (workflow/advanced-chat)�
 | Parameter Extractor | `parameter-extractor` | LLM 结构化参数提取 | `query`, `model`, `parameters`, `reasoning_mode` | `references/nodes/parameter-extractor.md` |
 | Tool | `tool` | 调用外部工具 | `provider_id`, `provider_type`, `tool_name`, `tool_parameters` | `references/nodes/tool.md` |
 
-## 任务执行路径与校验关卡
+节点文档覆盖上表 15 类。`loop`、`agent`、`assigner`、`list-operator`、`human-input`、`trigger-*` 等节点按版本可用；生成前用 `references/version-deltas.md` 确认版本，字段以目标实例导出的参考 DSL 为准。
 
-### 执行路径
+## 执行路径
 
-1. **解析与模式确定**：批处理用 `workflow` 模式（Start -> End）；对话交互用 `advanced-chat` 模式（Start -> Answer）。
-2. **节点选择与模板匹配**：优先匹配 `## 模板匹配` 中的预设模板；无匹配时依据路由表 schema 逐个组装。
-3. **构图与边连接**：
-   - 节点 ID 格式：13 位时间戳字符串（如 `"1711536487001"`）。
-   - 坐标规划：起始点 `{x: 80, y: 282}`，X 轴增量 `+300px`，分支 Y 轴增量 `+200px`。
-   - 边 ID 格式：`{sourceId}-{sourceHandle}-{targetId}-{targetHandle}`，`targetHandle` 统一为 `"target"`。分支 sourceHandle 分别为 `"true"`/`case_id`/`"false"` 或类别 ID。
-4. **部署与更新**（如适用）：覆盖更新前先导出原 DSL 保存为备份文件。API 异常卡住时报告排查建议，未获明确授权禁止直连数据库。
+1. **确定模式**：批处理用 `workflow`（Start -> End）；对话交互用 `advanced-chat`（Start -> Answer）。
+2. **匹配模板**：命中下方模板表时，先复制模板再改字段；否则按路由表逐个组装节点。
+3. **构图与连边**：
+   - 节点 ID 用唯一字符串（13 位时间戳或 UUID 均可），全文件显式加引号。
+   - 坐标从 `{x: 80, y: 282}` 起，X 轴 `+300`，分支 Y 轴 `+200`。
+   - 边 ID 建议为 `{sourceId}-{sourceHandle}-{targetId}-{targetHandle}`（唯一即可）；`targetHandle` 统一为 `"target"`，分支 handle 用 `"true"` / `case_id` / `"false"` 或类别 ID。
+4. **校验**：逐项通过下方校验关卡。
+5. **部署（如用户要求）**：
+   - 新建：把生成的 `<kebab-case-name>.dify.yml` 交给 dify-deploy 的 `importDSL(path)`。
+   - 覆盖：先用 dify-deploy 的 `exportDSL(appId, backupPath)` 备份，再 `importDSL(path, appId)`。
+   - 按 dify-deploy 的 202/pending Confirm 流程收敛；`completed-with-warnings` 可接受，但需在回复中说明。
 
-### 校验关卡 (Validation Gate)
+## 校验关卡（交付前必须全部通过）
 
-交付产物前必须完成以下 4 项校验：
-- [ ] **语法与命名**：默认输出为当前目录的 `<kebab-case-name>.dify.yml`（按需输出 `.dify.json`）。所有字符串节点 ID 显式加引号。
-- [ ] **拓扑完整性**：所有 Edge 的 `source` 和 `target` ID 在 Graph Nodes 中真实存在，边 `type` 为 `"custom"`。
-- [ ] **变量引用合法性**：节点变量引用为 `{{#nodeId.variableName#}}`，系统变量为 `sys` 前缀（`workflow` 模式严禁引用 `sys.query`）。
-- [ ] **Provider 正确性**：`model.provider` 遵循 `"langgenius/<provider>/<provider>"` 格式，且使用真实模型标识（如 `gpt-4o-mini`、`deepseek-chat`）。
+- [ ] **文件与语法**：默认输出当前目录的 `<kebab-case-name>.dify.yml`（按需输出 `.dify.json`）；YAML 可解析，节点 ID 与 Edge 引用都带引号。
+- [ ] **拓扑完整**：每条 Edge 的 `source` / `target` 都存在于 `graph.nodes`，`type` 为 `"custom"`，`targetHandle` 为 `"target"`。
+- [ ] **变量合法**：模板引用为 `{{#nodeId.variableName#}}`，选择器为 `[nodeId, key]`；`workflow` 模式不引用 `sys.query`；`memory` 只出现在 `advanced-chat` 的 LLM 节点。
+- [ ] **Provider 正确**：`model.provider` 为 `langgenius/<provider>/<provider>`，模型标识真实（如 `gpt-4o-mini`、`deepseek-chat`）；模板里的空 `provider` / `name` 必须替换。
 
 ## DSL 结构快速参考
 
@@ -99,6 +118,7 @@ workflow:
       y: 0
       zoom: 0.7
 ```
+
 完整字段级规范参照 `references/dsl-format.md`。
 
 ## 常见 Schema 陷阱
@@ -107,12 +127,12 @@ workflow:
    - `code` / `llm` / `template-transform` / `parameter-extractor`：`[{ variable: "arg", value_selector: ["node_id", "field"], value_type: "string" }]`
    - `variable-aggregator`：裸嵌套列表 `[["node1_id", "output"], ["node2_id", "output"]]`
    - `document-extractor`：扁平列表 `variable_selector: ["upstream_id", "field"]`
-2. **Memory 作用域**：`memory` 块仅存在于 `advanced-chat` 模式的 LLM 节点，`workflow` 模式及迭代内部节点必须省略。
+2. **Memory 作用域**：`memory` 块仅存在于 `advanced-chat` 模式的 LLM 节点；`workflow` 模式及迭代内部节点必须省略。
 3. **迭代节点约束**：内层节点须包含 `parentId: <iteration_id>`、`data.isInIteration: true`、`zIndex: 1002`，坐标为相对坐标（初始约 `{x: 24, y: 68}`）。`iterator_input_type` 必须与真实元素匹配（如 `"array[file]"`）。
 4. **特定节点输出形状**：End 节点 `outputs` 为列表；Code 节点 `outputs` 为字典。
 5. **Edge Data 字段**：包含 `sourceType`、`targetType`、`isInIteration`、`isInLoop`。迭代内边补充 `iteration_id` 与 `zIndex: 1002`。
 
-## 模板与参考示例
+## 模板与完整示例
 
 与已知模式高度匹配时优先使用预设模板，按需调整字段：
 
@@ -123,7 +143,7 @@ workflow:
 | Agent | `references/templates/agent.yml` | 带分类/参数提取的工具 Agent |
 | Translation | `references/templates/translation.yml` | 文本转换/翻译 |
 
-### 完整示例文件指针 (Progressive Disclosure)
+完整示例：
 
-- **Minimal Chatbot DSL**：对应完整 DSL 见 [`examples/simple-chatbot.yml`](file:///d:/源自C盘/桌面/Aeson-skills/Skills/dify-workflow/examples/simple-chatbot.yml)
-- **RAG with Rerank DSL**：对应完整 DSL 见 [`examples/rag-with-rerank.yml`](file:///d:/源自C盘/桌面/Aeson-skills/Skills/dify-workflow/examples/rag-with-rerank.yml)
+- [simple-chatbot.yml](examples/simple-chatbot.yml)：最小可用 chatflow。
+- [rag-with-rerank.yml](examples/rag-with-rerank.yml)：知识库检索 + 条件分支 + 兜底回答。

@@ -1,5 +1,13 @@
 # Tool (`tool`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Example Snippet](#example-snippet)
+
 ## Purpose
 Invokes an external tool (built-in, custom API, workflow, or MCP) within a workflow, passing parameters and capturing the tool's output.
 

@@ -1,5 +1,15 @@
 # HTTP Request (`http-request`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Default Values](#default-values)
+- [Validation Rules](#validation-rules)
+- [Example Snippet](#example-snippet)
+
 ## Purpose
 Make HTTP requests to external APIs with configurable method, headers, parameters, body, authentication, and timeout.
 

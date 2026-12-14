@@ -1,5 +1,16 @@
 # Answer (`answer`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Validation Rules](#validation-rules)
+- [Example Snippet](#example-snippet)
+- [Multiple Answer Nodes](#multiple-answer-nodes)
+- [Source Files](#source-files)
+
 ## Purpose
 
 Streams a text response to the user in a Chatflow application, supporting inline variable interpolation from upstream nodes.

@@ -4,12 +4,14 @@
 
 # DSL 版本
 # 在你的 Dify 实例中导出任意工作流，查看 YAML 顶部的 version 字段
-# 常见版本对照：
+# 常见版本对照（已对照 Dify 源码 CURRENT_DSL_VERSION 校验）：
 #   0.1.0       — Dify v0.6.x ~ v0.12.x（初始版本，无 dependencies 字段）
-#   0.1.1~0.1.5 — Dify v0.13.x ~ v0.14.x
-#   0.2.0~0.3.x — Dify v1.0.0 ~ v1.2.x（新增 iteration、agent 节点）
-#   0.4.0~0.5.x — Dify v1.3.0 ~ v1.9.x（新增 loop 节点）
-#   0.6.0       — Dify v1.10.0+（当前最新，新增 human-input、trigger 节点）
+#   0.1.1~0.1.5 — Dify v0.13.x ~ v1.2.x
+#   0.2.0       — Dify v1.3.0（新增 loop 节点）
+#   0.3.x       — Dify v1.4.0 ~ v1.7.x
+#   0.4.0       — Dify v1.8.0 ~ v1.9.x（iteration 并行、LLM 结构化输出）
+#   0.5.0       — Dify v1.10.0 ~ v1.12.x（datasource、knowledge-index、trigger 节点）
+#   0.6.0       — Dify v1.13.0+（已校验的最新 DSL 版本，新增 human-input 节点）
 dsl_version: "0.6.0"
 
 # 可选：参考 DSL 文件名

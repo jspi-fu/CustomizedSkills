@@ -1,6 +1,6 @@
 # Dify Workflow DSL Format Reference
 
-This document describes the YAML structure of a Dify workflow DSL file, extracted from the Dify source code. The DSL version to use is configured in `config.yml`. This document covers the latest version (0.6.0); for older versions, see `version-deltas.md`.
+This document describes the YAML structure of a Dify workflow DSL file, extracted from the Dify source code. The DSL version to use is configured in `config.yml`. This document covers DSL 0.6.0, the highest version verified for this skill; for older versions, see `version-deltas.md`.
 
 Source files:
 - `api/services/app_dsl_service.py` -- export/import logic
@@ -11,6 +11,24 @@ Source files:
 - `api/tests/fixtures/workflow/*.yml` -- real workflow examples
 
 ---
+
+## Table of Contents
+
+- [Top-Level Structure](#top-level-structure)
+- [app -- App Metadata](#app----app-metadata)
+- [workflow -- Workflow Content](#workflow----workflow-content)
+- [Node Object Format](#node-object-format)
+- [Edge Object Format](#edge-object-format)
+- [Variable Reference Syntax](#variable-reference-syntax)
+- [System Variables](#system-variables)
+- [Features Block](#features-block)
+- [Environment Variables](#environment-variables)
+- [Conversation Variables](#conversation-variables)
+- [Node Type Details](#node-type-details)
+- [Retry Config (shared across node types)](#retry-config-shared-across-node-types)
+- [Error Handling (shared across node types)](#error-handling-shared-across-node-types)
+- [Complete Minimal Example (workflow mode)](#complete-minimal-example-workflow-mode)
+- [Complete Minimal Example (advanced-chat mode)](#complete-minimal-example-advanced-chat-mode)
 
 ## Top-Level Structure
 
@@ -151,6 +169,14 @@ From `web/app/components/workflow/types.ts`:
 | `loop-start` | Auto-generated start node inside a loop. |
 | `loop-end` | Auto-generated end node inside a loop. |
 | `human-input` | Pause and wait for human input. |
+| `datasource` | Data source node (DSL 0.5.0+). |
+| `datasource-empty` | Empty data source placeholder (DSL 0.5.0+). |
+| `knowledge-index` | Knowledge base index node (DSL 0.5.0+). |
+| `trigger-schedule` | Scheduled trigger (DSL 0.5.0+). |
+| `trigger-webhook` | Webhook trigger (DSL 0.5.0+). |
+| `trigger-plugin` | Plugin trigger (DSL 0.5.0+). |
+
+Node availability depends on the DSL version: `datasource`, `datasource-empty`, `knowledge-index`, and `trigger-*` require 0.5.0+; `human-input` requires 0.6.0. See `version-deltas.md`.
 
 ---
 
@@ -417,7 +443,6 @@ data:
     configs:                                # Optional.
       variable_selector: []
   memory:                                   # Optional. Conversation memory (advanced-chat only).
-    enabled: false
     window:
       enabled: false
       size: 10                              # Number of recent turns to include.
@@ -425,16 +450,18 @@ data:
     role_prefix:                            # Optional.
       user: ""
       assistant: ""
-  structured_output:                        # Optional.
-    enabled: false
+  structured_output_enabled: false          # Optional. Enable structured output (model must support).
+  structured_output:                        # Optional. Required when structured output is enabled.
+    schema:
+      type: object
+      properties: {}
+      required: []
+      additionalProperties: false
+  reasoning_format: "tagged"                # Optional. "tagged" | "separated".
   retry_config:                             # Optional. Retry on failure.
-    enabled: false
+    retry_enabled: false
     max_retries: 1
     retry_interval: 1000
-    exponential_backoff:
-      enabled: false
-      multiplier: 2
-      max_interval: 10000
 ```
 
 ### Code Node
@@ -521,13 +548,9 @@ data:
     read: 30
     write: 30
   retry_config:                   # Optional.
-    enabled: false
+    retry_enabled: false
     max_retries: 1
     retry_interval: 1000
-    exponential_backoff:
-      enabled: false
-      multiplier: 2
-      max_interval: 10000
 ```
 
 Outputs: `status_code` (number), `body` (string), `headers` (string).
@@ -618,27 +641,26 @@ Several node types (LLM, HTTP Request, Code, Tool) support a `retry_config`:
 
 ```yaml
 retry_config:
-  enabled: false
-  max_retries: 1                   # Integer. 1-10.
+  retry_enabled: false
+  max_retries: 1                   # Integer. 0-10.
   retry_interval: 1000             # Milliseconds.
-  exponential_backoff:
-    enabled: false
-    multiplier: 2
-    max_interval: 10000
 ```
 
 ---
 
 ## Error Handling (shared across node types)
 
-Nodes can define error handling behavior:
+Nodes can define an error strategy:
 
 ```yaml
-error_strategy: "fail"             # ErrorHandleTypeEnum value.
-default_value: []                  # Default values to use on error.
+error_strategy: "fail-branch"      # "fail-branch" | "default-value"
+default_value: []                  # Required when error_strategy is "default-value"
 ```
 
-Error handle modes: `terminated`, `continue-on-error`, `remove-abnormal-output`.
+- `fail-branch`: on error, continue through the node's failure branch (`sourceHandle: "fail-branch"`).
+- `default-value`: on error, emit the configured default values and continue.
+
+Iteration containers use a separate `error_handle_mode` (`terminated`, `continue-on-error`, `remove-abnormal-output`); see the iteration docs.
 
 ---
 

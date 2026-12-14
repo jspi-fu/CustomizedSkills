@@ -1,5 +1,14 @@
 # LLM Node (`llm`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Default Values](#default-values)
+- [Example Snippet](#example-snippet)
+
 ## Purpose
 Invokes a large language model with a configurable prompt template, optional context from knowledge retrieval, conversation memory, and vision capabilities.
 

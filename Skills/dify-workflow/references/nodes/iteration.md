@@ -1,5 +1,15 @@
 # Iteration (`iteration`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Sub-Graph Structure](#sub-graph-structure)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Required layout fields on the iteration node](#required-layout-fields-on-the-iteration-node)
+- [Example Snippet](#example-snippet)
+
 ## Purpose
 
 Loops over an array input, executing an embedded sub-graph for each element, and collects results into an output array.

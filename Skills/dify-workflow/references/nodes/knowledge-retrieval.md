@@ -1,5 +1,14 @@
 # Knowledge Retrieval Node (`knowledge-retrieval`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Default Values](#default-values)
+- [Example Snippet](#example-snippet)
+
 ## Purpose
 Retrieves relevant document chunks from one or more Dify knowledge bases (datasets) using semantic search, keyword search, or a hybrid approach.
 

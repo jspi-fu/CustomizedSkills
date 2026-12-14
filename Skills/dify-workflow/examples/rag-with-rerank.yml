@@ -147,7 +147,8 @@ workflow:
             - sys
             - query
           dataset_ids:
-            - "a]1b2c3d4-e5f6-7890-abcd-ef1234567890"
+            # CUSTOMIZE: Replace with a dataset ID from your Dify workspace
+            - "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
           retrieval_mode: "multiple"
           multiple_retrieval_config:
             top_k: 5
@@ -176,7 +177,8 @@ workflow:
           title: "Has Results?"
           desc: "Check whether knowledge retrieval returned any results"
           cases:
-            - case_id: "true"
+            - id: "true"
+              case_id: "true"
               logical_operator: and
               conditions:
                 - id: "c0a1b2c3-d4e5-6789-0abc-def012345678"

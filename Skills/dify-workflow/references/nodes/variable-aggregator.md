@@ -2,6 +2,14 @@
 
 Also known as: "Variable Assigner" in source code (`variable-assigner` directory). The frontend component lives under `nodes/variable-assigner/` but the `BlockEnum` type key is `variable-aggregator`. A separate `variable-assigner` enum value (`assigner`) exists for a different node (now renamed to "VariableAssigner"/"Assigner").
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Example Snippet](#example-snippet)
+
 ## Purpose
 
 Merges variables from multiple upstream branches into a single output, selecting the first available result. Useful after conditional branches (IF/ELSE) to unify divergent paths.

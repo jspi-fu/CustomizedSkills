@@ -1,5 +1,15 @@
 # Start (`start`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Validation Rules](#validation-rules)
+- [Example Snippet](#example-snippet)
+- [Source Files](#source-files)
+
 ## Purpose
 
 Entry point of a workflow that defines user-facing input variables and provides built-in system variables to downstream nodes.

@@ -1,5 +1,15 @@
 # Code (`code`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Default Values](#default-values)
+- [Validation Rules](#validation-rules)
+- [Example Snippet](#example-snippet)
+
 ## Purpose
 Execute custom Python 3, JavaScript, or JSON transformation code with mapped input variables and structured output.
 
@@ -29,7 +39,7 @@ Execute custom Python 3, JavaScript, or JSON transformation code with mapped inp
   outputs: OutputVar          // Output variable declarations
 
   // --- Optional CommonNodeType fields ---
-  error_strategy?: ErrorHandleTypeEnum  // 'terminated' | 'continue-on-error' | 'remove-abnormal-output'
+  error_strategy?: ErrorStrategy        // 'fail-branch' | 'default-value'
   retry_config?: {
     retry_enabled: boolean
     max_retries: number

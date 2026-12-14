@@ -1,5 +1,14 @@
 # If/Else (`if-else`)
 
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Core Fields](#core-fields)
+- [Full Schema](#full-schema)
+- [Branching Handles](#branching-handles)
+- [Variable Reference Rules](#variable-reference-rules)
+- [Example Snippet](#example-snippet)
+
 ## Purpose
 
 Conditionally routes workflow execution to different branches based on variable comparisons (IF / ELIF / ELSE).

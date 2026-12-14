@@ -25,7 +25,7 @@ Transform data using Jinja2 template syntax, rendering a template string with ma
   template: string            // Jinja2 template string
 
   // --- Optional CommonNodeType fields ---
-  error_strategy?: ErrorHandleTypeEnum  // 'terminated' | 'continue-on-error' | 'remove-abnormal-output'
+  error_strategy?: ErrorStrategy        // 'fail-branch' | 'default-value'
   retry_config?: {
     retry_enabled: boolean
     max_retries: number

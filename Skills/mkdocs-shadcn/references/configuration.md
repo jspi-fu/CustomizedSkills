@@ -1,7 +1,22 @@
 # mkdocs-shadcn 项目配置参考
 
+## 目录
+
+1. [完整 mkdocs.yml 配置](#完整-mkdocsyml-配置)
+2. [主题配置详解](#主题配置详解)
+3. [页面元数据](#页面元数据)
+4. [导航配置](#导航配置)
+5. [插件配置](#插件配置)
+6. [Markdown 扩展配置](#markdown-扩展配置)
+7. [静态资源](#静态资源)
+8. [目录结构建议](#目录结构建议)
+9. [部署配置](#部署配置)
+10. [完整依赖安装](#完整依赖安装)
+
 ## 完整 mkdocs.yml 配置
 ---
+> 本文件是完整参考；`scripts/check_config.py` 只检查其中一组核心必需项，`mkdocstrings`、`pymdownx.arithmatex`、`extra_javascript` 等按需启用。
+
 ```yaml
 site_name: "项目名称"
 site_url: https://your-site.github.io/
@@ -64,8 +79,7 @@ nav:
 
 ```yaml
 theme:
-  show_title: true   # 显示
-  show_title: false  # 隐藏
+  show_title: true   # true 显示；false 隐藏
 ```
 
 ---
@@ -76,8 +90,7 @@ theme:
 
 ```yaml
 theme:
-  show_stargazers: true   # 显示
-  show_stargazers: false  # 隐藏
+  show_stargazers: true   # true 显示；false 隐藏
 ```
 
 ---
@@ -108,11 +121,10 @@ theme:
 
 ```yaml
 theme:
-  topbar_sections: true   # 顶部显示章节导航
-  topbar_sections: false  # 仅在侧边栏显示
+  topbar_sections: true   # true 顶部显示章节导航；false 仅在侧边栏显示
 ```
 
-**建议**：对于深层嵌套的文档（d>2），建议开启此选项。
+**建议**：文档层级较深（三层及以上）时可开启。
 
 ---
 
@@ -122,14 +134,15 @@ theme:
 
 ```yaml
 theme:
-  show_datetime: true   # 显示
-  show_datetime: false  # 隐藏
+  show_datetime: true   # true 显示；false 隐藏
 ```
 
 也可以在单页面覆盖：
 
 ```markdown
+---
 show_datetime: false
+---
 ```
 
 ## 页面元数据
@@ -137,6 +150,7 @@ show_datetime: false
 每个 Markdown 文件顶部可配置 YAML Front Matter：
 
 ```markdown
+---
 title: 页面标题              # 显示在浏览器标签和页面顶部
 summary: 页面摘要            # 用于搜索和预览
 description: 详细描述        # SEO 描述
@@ -144,26 +158,18 @@ keywords: 关键词1, 关键词2   # SEO 关键词
 order: 2                   # 侧边栏排序（数字越小越靠前）
 sidebar_title: 导航标题      # 侧边栏显示名称
 show_datetime: false       # 是否显示日期
+---
 ```
 
 ### order 排序规则
 
 `order` 控制页面在侧边栏中的排序：
 
-1. 未设置 `order` 的页面按字母顺序排列
-2. 设置 `order` 的页面按数字排序
-3. 数字越小越靠前
+1. 设置 `order` 的页面按数字升序排列，数字越小越靠前。
+2. 未设置 `order` 的页面按主题默认规则参与排序，不建议依赖默认值。
+3. 同一层级出现重复 `order` 时顺序不稳定，应避免。
 
-示例：
-
-```
-| a.md ; order 未设置
-| b.md ; order: 42
-| c.md ; order: 0
-| d.md ; order 未设置
-```
-
-排序结果：`c.md` (0) → `a.md` (默认0) → `d.md` (默认1) → `b.md` (42)
+建议为每个需要固定位置的页面显式设置唯一 `order`。
 
 ## 导航配置
 ---
@@ -259,7 +265,7 @@ markdown_extensions:
 
   - admonition        # 提示框 !!!
   - codehilite        # 代码高亮
-  - fenced_code       # 围栏代码块 ```
+  - fenced_code       # 围栏代码块（三个反引号）
   - footnotes         # 脚注 [^1]
   - attr_list         # 属性列表 {: }
 ```

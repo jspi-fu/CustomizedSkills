@@ -1,6 +1,6 @@
 ---
 title: 页面标题
-summary: 页面摘要，用于搜索和预览（不应是title的简单扩写，而是概括页面核心内容）
+summary: 页面摘要，用于搜索和预览（概括页面核心内容，不要简单扩写 title）
 new: false
 show_datetime: false
 ---
@@ -11,7 +11,6 @@ show_datetime: false
 
 ## 第一节
 ---
-
 第一节内容...
 
 ### 小节标题
@@ -23,20 +22,18 @@ show_datetime: false
 
 ## 第二节
 ---
-
 第二节内容...
 
-/// details | 可折叠详情
-点击展开查看详细内容...
+/// details | 完整配置项说明
+这里是可选阅读的详细内容...
 
 - 支持列表
 - 支持代码块
-- 支持其他Markdown语法
+- 支持其他 Markdown 语法
 ///
 
 ## 代码示例
 ---
-
 /// tab | Python
 ```python
 def hello():
@@ -54,14 +51,12 @@ function hello() {
 
 ## 图片示例
 ---
-
 <p align="center">
   <img src="/assets/images/example.png" alt="示例图片">
 </p>
 
 ## 表格示例
 ---
-
 | 列1 | 列2 | 列3 |
 |-----|-----|-----|
 | A   | B   | C   |

@@ -2,9 +2,53 @@
 """
 格式化 Markdown 内容，遵循 mkdocs-shadcn 规范
 """
+from __future__ import annotations
+
 import re
 import sys
 from pathlib import Path
+
+
+FENCE_START_RE = re.compile(r'^[ \t]{0,3}(`{3,}|~{3,})')
+
+
+def extract_fenced_blocks(content: str) -> tuple[str, list[str]]:
+    """用占位符替换围栏代码块，避免格式化破坏代码示例"""
+    lines = re.split(r'\r?\n', content)
+    result = []
+    blocks = []
+    i = 0
+
+    while i < len(lines):
+        match = FENCE_START_RE.match(lines[i])
+        if not match:
+            result.append(lines[i])
+            i += 1
+            continue
+
+        marker = match.group(1)
+        fence_char = marker[0]
+        closing_re = re.compile(
+            r'^[ \t]{0,3}' + re.escape(fence_char) + r'{' + str(len(marker)) + r',}[ \t]*$'
+        )
+        start = i
+        i += 1
+        while i < len(lines):
+            if closing_re.match(lines[i]):
+                i += 1
+                break
+            i += 1
+
+        blocks.append('\n'.join(lines[start:i]))
+        result.append(f'<!--MKFENCE{len(blocks) - 1}-->')
+
+    return '\n'.join(result), blocks
+
+
+def restore_fenced_blocks(content: str, blocks: list[str]) -> str:
+    for index, block in enumerate(blocks):
+        content = content.replace(f'<!--MKFENCE{index}-->', block)
+    return content
 
 
 def is_list_item(line: str) -> bool:
@@ -97,6 +141,9 @@ def format_markdown(content: str) -> str:
         frontmatter = yaml_match.group(0)
         main_content = content[yaml_match.end():]
 
+    # 1.1 保护围栏代码块，避免其中的 ---、标题、图片被误处理
+    main_content, fenced_blocks = extract_fenced_blocks(main_content)
+
     # 2. [核心要求] 彻底清空所有现有的、独立成行的分隔符
     lines = re.split(r'\r?\n', main_content)
     clean_lines = []
@@ -149,7 +196,7 @@ def format_markdown(content: str) -> str:
             result_lines.append(line)
 
     # 4. 图片居中与清理 (最后处理，避免正则冲突)
-    processed = frontmatter + '\n'.join(result_lines)
+    processed = '\n'.join(result_lines)
 
     # 清理可能已经存在的居中包装（避免重复）
     # 匹配 Markdown 图片语法的居中包装
@@ -227,9 +274,7 @@ def format_markdown(content: str) -> str:
                 # 已经在居中段落中，只更新路径
                 text = text[:start] + f'<img{attrs}>' + text[end:]
             else:
-                # 不在居中段落中，需要包装并清理 alt/title
-                attrs = re.sub(r'\s+alt=".*?"', ' alt=""', attrs, flags=re.IGNORECASE)
-                attrs = re.sub(r'\s+title=".*?"', '', attrs, flags=re.IGNORECASE)
+                # 不在居中段落中，添加居中包装
                 replacement = f'<p align="center">\n  <img{attrs}>\n</p>'
                 text = text[:start] + replacement + text[end:]
 
@@ -244,13 +289,16 @@ def format_markdown(content: str) -> str:
     processed = re.sub(r'\n{3,}', '\n\n', processed)
     processed = re.sub(r'(## .*\n)---\n\n', r'\1---\n', processed)
 
-    return processed
+    # 7. 还原代码块并拼回 frontmatter
+    processed = restore_fenced_blocks(processed, fenced_blocks)
+
+    return frontmatter + processed
 
 
 def process_file(file_path: Path) -> bool:
     """处理单个文件，返回是否成功"""
     try:
-        content = file_path.read_text(encoding='utf-8')
+        content = file_path.read_text(encoding='utf-8-sig')
         formatted = format_markdown(content)
         file_path.write_text(formatted, encoding='utf-8')
         print(f"[OK] {file_path}")
@@ -283,18 +331,29 @@ def walk_directory(dir_path: Path) -> tuple[int, int]:
     return total_files, success_files
 
 
-def main():
-    if len(sys.argv) < 2:
-        print("Usage: python format.py <file_path_or_directory>")
-        print("  - 如果是文件路径：格式化单个 Markdown 文件")
-        print("  - 如果是目录路径：递归格式化该目录下所有 Markdown 文件")
-        sys.exit(1)
+def print_help():
+    print("用法: python format.py <Markdown 文件或目录>")
+    print()
+    print("  - 文件路径：原地格式化单个 .md 文件")
+    print("  - 目录路径：递归格式化该目录下所有 .md 文件（跳过 assets 目录）")
+    print()
+    print("注意：脚本会原地改写文件，建议先提交到 Git 或做好备份。")
 
-    target_path = Path(sys.argv[1])
+
+def main():
+    args = sys.argv[1:]
+
+    if not args or args[0] in ('-h', '--help'):
+        print_help()
+        sys.exit(0 if args else 1)
+
+    target_path = Path(args[0])
 
     if not target_path.exists():
         print(f"Path not found: {target_path}")
         sys.exit(1)
+
+    print("[!] 将原地修改 Markdown 文件，建议先提交或备份")
 
     if target_path.is_file():
         # 处理单个文件

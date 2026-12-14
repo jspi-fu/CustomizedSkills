@@ -1,5 +1,5 @@
 interface:
   display_name: "MkDocs Shadcn 文档排版"
-  short_description: "基于 shadcn 主题进行 Markdown 规范排版与项目配置管理"
+  short_description: "编写、排版、修复 mkdocs-shadcn 文档站点：配置检查、语法排版与 Markdown 格式化"
 policy:
   allow_implicit_invocation: true

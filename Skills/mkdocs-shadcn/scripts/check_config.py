@@ -3,10 +3,15 @@
 检查并补充 mkdocs.yml 配置
 确保项目符合 mkdocs-shadcn 主题规范
 """
+from __future__ import annotations
+
 import sys
-import yaml
 from pathlib import Path
-from typing import Any
+
+try:
+    import yaml
+except ImportError:
+    yaml = None
 
 
 # shadcn 主题必需的插件
@@ -36,7 +41,7 @@ REQUIRED_THEME_CONFIG = [
 def load_yaml(file_path: Path) -> dict | None:
     """加载 YAML 文件"""
     try:
-        with open(file_path, 'r', encoding='utf-8') as f:
+        with open(file_path, 'r', encoding='utf-8-sig') as f:
             return yaml.safe_load(f) or {}
     except Exception as e:
         print(f"[ERROR] 无法加载 {file_path}: {e}")
@@ -308,13 +313,28 @@ def check_project(project_path: Path) -> dict:
     }
 
 
+def print_help():
+    print("用法: python check_config.py <项目目录> [--apply]")
+    print()
+    print("  <项目目录>  包含 mkdocs.yml 的项目根目录")
+    print("  --apply     将建议补充项写回 mkdocs.yml（会重写文件，YAML 注释与键顺序可能丢失）")
+    print()
+    print("不带 --apply 时只检查并输出建议，不修改任何文件。")
+
+
 def main():
-    if len(sys.argv) < 2:
-        print("Usage: python check_config.py <project_directory>")
-        print("  检查并补充 mkdocs.yml 配置")
+    args = sys.argv[1:]
+
+    if not args or args[0] in ('-h', '--help'):
+        print_help()
+        sys.exit(0 if args else 1)
+
+    if yaml is None:
+        print("[ERROR] 缺少依赖 PyYAML，请先运行: pip install pyyaml")
         sys.exit(1)
 
-    project_path = Path(sys.argv[1])
+    apply_changes = '--apply' in args[1:]
+    project_path = Path(args[0])
 
     if not project_path.exists():
         print(f"[ERROR] 路径不存在: {project_path}")
@@ -347,14 +367,18 @@ def main():
         print(yaml.dump(result['supplement'], allow_unicode=True, default_flow_style=False))
 
     # 检查是否需要自动应用
-    if len(sys.argv) > 2 and sys.argv[2] == '--apply':
-        mkdocs_path = project_path / 'mkdocs.yml'
-        new_config = apply_supplement(result['config'], result['supplement'])
+    if apply_changes:
+        if not result['supplement']:
+            print("\n[✓] 无需补充配置，未写入文件")
+        else:
+            mkdocs_path = project_path / 'mkdocs.yml'
+            new_config = apply_supplement(result['config'], result['supplement'])
 
-        with open(mkdocs_path, 'w', encoding='utf-8') as f:
-            yaml.dump(new_config, f, allow_unicode=True, default_flow_style=False)
+            print("\n[!] 即将重写 mkdocs.yml：YAML 注释与键顺序可能丢失，建议先提交或备份")
+            with open(mkdocs_path, 'w', encoding='utf-8') as f:
+                yaml.dump(new_config, f, allow_unicode=True, default_flow_style=False)
 
-        print(f"\n[✓] 已自动应用补充配置到 {mkdocs_path}")
+            print(f"[✓] 已自动应用补充配置到 {mkdocs_path}")
 
     print("\n" + "=" * 50)
     print("检查完成")

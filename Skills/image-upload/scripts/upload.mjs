@@ -168,7 +168,7 @@ async function handleDocumentUpload(provider, absolutePath, replaceLinks, includ
     : `${images.length} local image references`;
   console.log(`Found ${scanScope}. Starting uploads...\n`);
 
-  // 本地按绝对路径去重、远程按 URL 去重，统一收敛到一张映射表
+  // 本地按绝对路径去重（保留全部引用路径）、远程按 URL 去重，统一收敛到一张映射表
   const uploadsMap = new Map();
   const missingFiles = [];
   const skippedRemote = [];
@@ -182,6 +182,7 @@ async function handleDocumentUpload(provider, absolutePath, replaceLinks, includ
       }
       uploadsMap.set(img.relativePath, {
         relativePath: img.relativePath,
+        relativePaths: [img.relativePath],
         isRemote: true,
         url: null
       });
@@ -191,8 +192,16 @@ async function handleDocumentUpload(provider, absolutePath, replaceLinks, includ
       missingFiles.push(img.relativePath);
       continue;
     }
+    const existing = uploadsMap.get(img.absolutePath);
+    if (existing) {
+      if (!existing.relativePaths.includes(img.relativePath)) {
+        existing.relativePaths.push(img.relativePath);
+      }
+      continue;
+    }
     uploadsMap.set(img.absolutePath, {
       relativePath: img.relativePath,
+      relativePaths: [img.relativePath],
       absolutePath: img.absolutePath,
       isRemote: false,
       url: null
@@ -223,10 +232,12 @@ async function handleDocumentUpload(provider, absolutePath, replaceLinks, includ
         console.log(`    ↳ 命中内容指纹缓存，复用已有直链（未重复上传）`);
       }
       imgData.url = result.url;
-      mappings.push({
-        relativePath: imgData.relativePath,
-        remoteUrl: result.url
-      });
+      for (const relativePath of imgData.relativePaths) {
+        mappings.push({
+          relativePath,
+          remoteUrl: result.url
+        });
+      }
     } catch (err) {
       const label = imgData.isRemote ? imgData.relativePath : path.basename(imgData.absolutePath);
       console.error(`  Failed to upload ${label}: ${err.message}`);

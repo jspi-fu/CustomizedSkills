@@ -1,5 +1,5 @@
 interface:
   display_name: "文档图片转存图床"
-  short_description: "扫描文档本地图片并批量上传至图床、原地替换链接"
+  short_description: "扫描文档本地/网络图片，批量转存图床并原地替换链接，支持内容去重"
 policy:
   allow_implicit_invocation: true

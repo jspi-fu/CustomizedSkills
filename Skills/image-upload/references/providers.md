@@ -4,8 +4,9 @@
 
 ## 选择规则
 
-- 需要上传 **SVG / ICO** → 必须用 **ImgLink**（其余三家拒绝该格式，返回不支持的 MIME 类型）
-- 需要上传 **AVIF** → 用 **ImgLink** 或 **UploadMe**（其余两家不收）
+- 四家均支持 **JPEG / PNG / GIF / WebP / BMP**；下表只列额外格式
+- 需要上传 **SVG / ICO** → 必须用 **ImgLink**（脚本对其他 provider 会直接报 `Unsupported MIME type`）
+- 需要上传 **AVIF** → 用 **ImgLink** 或 **UploadMe**（其余两家同样会被脚本拒绝）
 - 文件 **> 64 MB** → 四家都不支持，跳过该图并保留原链接
 - 未指定 → 用 `IMAGE_UPLOAD_PROVIDER` 环境变量的值；未配置则默认 **ImgLink**
 
@@ -29,7 +30,7 @@
 
 **ImgLink 注意**：站内 `/wiki`、`/blog` 页面里的 `/api/upload` + `Authorization: Bearer` 示例是通用示意，**与真实 API 不符**；权威说明在 https://imglink.cc/tools/sharex 的 "API reference" 一节。直链现由 `i.imglink.cc` 提供（viewer 页仍在 `imglink.cc`）。可选字段：`album`/`folder`、`visibility`、`private`、`nsfw`。
 
-**UploadMe 注意**：API 已升级到 **v1.1**，文档地址由 `/page/api` 迁至 https://uploadme.me/api-v1；鉴权新增 `X-API-Key` 请求头（`key` 表单字段转为可选兜底）。上限 2025-07 由 20MB（登录）/10MB（游客）上调为 **64MB / 32MB**。2026-09-03 起额外接受 `.AVIF`、`.WEBM`、`.MOV`、`.MP4`。
+**UploadMe 注意**：API 已升级到 **v1.1**，文档地址由 `/page/api` 迁至 https://uploadme.me/api-v1；鉴权新增 `X-API-Key` 请求头（`key` 表单字段转为可选兜底）。上限 2025-07 由 20MB（登录）/10MB（游客）上调为 **64MB / 32MB**。2026-09-03 起额外接受 `.AVIF`、`.WEBM`、`.MOV`、`.MP4`；本 Skill 只处理图片，视频格式不在支持范围。
 
 ## Chevereto 重复上传说明
 
